@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#121212">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+    <title>Hoops Analytics | Basketball Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Tesseract removed -->
+</head>
+
+<body class="dark-theme">
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="logo">
+                <span class="logo-icon">🏀</span>
+                <span class="logo-text">HOOPS<span>ANALYTICS</span></span>
+            </div>
+            <nav class="nav-menu">
+                <button class="nav-item active" data-view="dashboard">
+                    <span class="icon">📊</span> Dashboard
+                </button>
+                <button class="nav-item" data-view="games">
+                    <span class="icon">📅</span> Games
+                </button>
+                <button class="nav-item" data-view="teams">
+                    <span class="icon">🛡️</span> Teams
+                </button>
+                <button class="nav-item" data-view="players">
+                    <span class="icon">👤</span> Players
+                </button>
+                <button class="nav-item" data-view="upload">
+                    <span class="icon">📤</span> Import Game
+                </button>
+                <button class="nav-item" onclick="window.location.href='scorer.html'"
+                    style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); color: #fbbf24;">
+                    <span class="icon">🏀</span> Live Scorer
+                </button>
+            </nav>
+            <div class="sidebar-footer">
+                <p>Basketball Stats v1.1</p>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-bar">
+                <h1 id="view-title">Dashboard</h1>
+                <div class="user-actions">
+                    <input type="file" id="game-upload-input" accept=".json" hidden>
+                    <button class="btn btn-primary" id="upload-btn">Import Game JSON</button>
+                </div>
+            </header>
+
+            <section id="dashboard-view" class="view-section">
+                <div class="stats-grid">
+                    <div class="stat-card glass">
+                        <h3>Total Games</h3>
+                        <p class="stat-value" id="total-games-count">0</p>
+                    </div>
+                    <div class="stat-card glass">
+                        <h3>Top Team</h3>
+                        <p class="stat-value" id="top-team-name">-</p>
+                    </div>
+                    <div class="stat-card glass">
+                        <h3>Avg Points/Game</h3>
+                        <p class="stat-value" id="avg-points-game">0</p>
+                    </div>
+                </div>
+
+                <div class="charts-row">
+                    <div class="chart-container glass">
+                        <h3>Points Trend</h3>
+                        <canvas id="pointsTrendChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="recent-games glass">
+                    <h3>Recent Games</h3>
+                    <div class="table-wrapper">
+                        <table id="recent-games-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Matchup</th>
+                                    <th>Score</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Data injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="games-view" class="view-section hidden"></section>
+            <section id="teams-view" class="view-section hidden"></section>
+            <section id="players-view" class="view-section hidden"></section>
+
+            <section id="upload-view" class="view-section hidden">
+                <div class="upload-container glass">
+                    <h2>Import Game Data</h2>
+                    <p>Drag and drop the <strong>.json</strong> file exported from App Basket Usable.</p>
+                    <div class="drop-zone" id="drop-zone">
+                        <span class="upload-icon">📄</span>
+                        <span>Click or Drag & Drop JSON</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Other sections (teams, players, games) will be implemented here -->
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div id="game-detail-modal" class="modal hidden">
+        <div class="modal-content glass">
+            <span class="close-modal">&times;</span>
+            <div id="game-detail-body"></div>
+        </div>
+    </div>
+
+    <!-- Review & Edit Modal (Kept for optional JSON review) -->
+    <div id="review-modal" class="modal hidden">
+        <div class="modal-content glass" style="max-width: 900px;">
+            <h2>Review Imported Data</h2>
+            <p class="text-muted">Verify the game data before saving.</p>
+
+            <div class="review-tabs">
+                <button class="tab-btn active" data-tab="summary">Summary</button>
+                <button class="tab-btn" data-tab="players-a">Team A Players</button>
+                <button class="tab-btn" data-tab="players-b">Team B Players</button>
+            </div>
+
+            <div id="tab-summary" class="tab-content active">
+                <div id="review-meta-row" class="review-meta-row">
+                    <div class="input-group">
+                        <label>Match #</label>
+                        <input type="text" id="review-match-id-input" class="input-field" style="width: 120px;">
+                    </div>
+                    <div class="input-group" style="flex-grow: 1; margin-left: 20px;">
+                        <label>MVP (Auto)</label>
+                        <input type="text" id="review-mvp-input" class="input-field" readonly
+                            style="background: rgba(255,255,255,0.05); color: #fbbf24;">
+                    </div>
+                </div>
+                <div id="review-form" class="review-grid">
+                    <div class="team-review">
+                        <h3>Team A</h3>
+                        <input type="text" id="review-team-a-name" class="input-field">
+                        <input type="number" id="review-team-a-score" class="input-field" placeholder="Final Score">
+                    </div>
+                    <div class="vs-divider">VS</div>
+                    <div class="team-review">
+                        <h3>Team B</h3>
+                        <input type="text" id="review-team-b-name" class="input-field">
+                        <input type="number" id="review-team-b-score" class="input-field" placeholder="Final Score">
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-players-a" class="tab-content hidden">
+                <table class="edit-table" id="table-players-a">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Name</th>
+                            <th>PTS</th>
+                            <th>Fouls</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                <button class="btn-text" id="add-player-a">+ Add Player</button>
+            </div>
+
+            <div id="tab-players-b" class="tab-content hidden">
+                <table class="edit-table" id="table-players-b">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Name</th>
+                            <th>PTS</th>
+                            <th>Fouls</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                <button class="btn-text" id="add-player-b">+ Add Player</button>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn" id="cancel-review">Discard</button>
+                <button class="btn btn-primary" id="save-review">Import Game</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
